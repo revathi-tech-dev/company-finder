@@ -3,12 +3,16 @@ import { loadCompanies, type Company } from './data/loadCompanies'
 import { searchCompanies } from './search/searchCompanies'
 import ResultCard from './components/ResultCard'
 
+const fromLink = new URLSearchParams(window.location.search)
+
 export default function App() {
   const [companies, setCompanies] = useState<Company[]>([])
   const [message, setMessage] = useState('Loading companies...')
-  const [query, setQuery] = useState('')
-  const [state, setState] = useState('')
-  const [status, setStatus] = useState('')
+  const [query, setQuery] = useState((fromLink.get('q') ?? '').slice(0, 100))
+  const [state, setState] = useState(fromLink.get('state') ?? '')
+  const [status, setStatus] = useState(fromLink.get('status') ?? '')
+  const [limit, setLimit] = useState(20)
+  const [copied, setCopied] = useState('')
 
   useEffect(() => {
     loadCompanies()
@@ -19,6 +23,17 @@ export default function App() {
       .catch(() => setMessage('Could not load companies. Please refresh.'))
   }, [])
 
+  // Keep the page link in step with the search, so it can be shared
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (query) params.set('q', query)
+    if (state) params.set('state', state)
+    if (status) params.set('status', status)
+    window.history.replaceState(null, '', params.size ? `?${params}` : window.location.pathname)
+    setLimit(20)
+    setCopied('')
+  }, [query, state, status])
+
   const states = [...new Set(companies.map((c) => c.state))].sort()
   const statuses = [...new Set(companies.map((c) => c.status))].sort()
 
@@ -26,10 +41,18 @@ export default function App() {
   const results = all.filter(
     ({ company: c }) => (!state || c.state === state) && (!status || c.status === status),
   )
+  const searched = query.trim() !== '' && companies.length > 0
 
   function clearFilters() {
     setState('')
     setStatus('')
+  }
+
+  function copyLink() {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => setCopied('Link copied'))
+      .catch(() => setCopied('Copy the link from the address bar'))
   }
 
   return (
@@ -53,22 +76,24 @@ export default function App() {
           {statuses.map((s) => <option key={s}>{s}</option>)}
         </select>
         {(state || status) && <button onClick={clearFilters}>Clear filters</button>}
+        {searched && <button onClick={copyLink}>Share this search</button>}
+        <span role="status">{copied}</span>
       </div>
 
-      {query && <p>{results.length} matches (showing up to 20)</p>}
+      {searched && <p>{results.length} matches</p>}
 
-      {query && results.length === 0 && all.length > 0 && (
+      {searched && results.length === 0 && all.length > 0 && (
         <p>
           {all.length} matches are hidden by your filters.{' '}
           <button onClick={clearFilters}>Show them</button>
         </p>
       )}
-      {query && all.length === 0 && (
+      {searched && all.length === 0 && (
         <p>No company found. Check the spelling, try fewer words or use the company number.</p>
       )}
 
       <ul>
-        {results.slice(0, 20).map(({ company, reason }) => (
+        {results.slice(0, limit).map(({ company, reason }) => (
           <ResultCard
             key={company.company_number}
             company={company}
@@ -77,6 +102,7 @@ export default function App() {
           />
         ))}
       </ul>
+      {results.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more</button>}
     </main>
   )
 }
