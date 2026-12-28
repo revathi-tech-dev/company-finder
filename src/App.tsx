@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadCompanies, type Company } from './data/loadCompanies'
 import { searchCompanies } from './search/searchCompanies'
+import ResultCard from './components/ResultCard'
 
 export default function App() {
   const [companies, setCompanies] = useState<Company[]>([])
@@ -67,13 +68,13 @@ export default function App() {
       )}
 
       <ul>
-        {results.slice(0, 20).map(({ company: c, reason }) => (
-          <li key={c.company_number}>
-            <strong>{c.name}</strong> ({reason})
-            <br />
-            {c.company_number} | {c.state} | {c.status} | {c.incorporated}
-            {c.old_name && <div>Old name: {c.old_name}</div>}
-          </li>
+        {results.slice(0, 20).map(({ company, reason }) => (
+          <ResultCard
+            key={company.company_number}
+            company={company}
+            reason={reason}
+            companies={companies}
+          />
         ))}
       </ul>
     </main>
