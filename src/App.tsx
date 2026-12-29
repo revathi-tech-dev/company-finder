@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadCompanies, type Company } from './data/loadCompanies'
 import { searchCompanies } from './search/searchCompanies'
 import ResultCard from './components/ResultCard'
+import DataOverview from './components/DataOverview'
 import CompareTable from './components/CompareTable'
 import { filterResults, readSearch, writeSearch } from './search/filters'
 
@@ -79,7 +80,11 @@ export default function App() {
   return (
     <main>
       <h1>Company Finder</h1>
-      <p>{message}</p>
+      <p className="intro">
+        <strong>Find the right company, not just a similar name.</strong> Search, check the warnings,
+        then confirm the company number.
+      </p>
+      <p role="status">{message}</p>
       <input
         aria-label="Search companies"
         placeholder="Name, old name or company number"
@@ -111,6 +116,8 @@ export default function App() {
         {searched && <button onClick={copyLink}>Share this search</button>}
         <span role="status">{copied}</span>
       </div>
+
+      {companies.length > 0 && <DataOverview companies={companies} />}
 
       {chosen.length > 0 && (
         <section className="compare" aria-label="Selected companies">

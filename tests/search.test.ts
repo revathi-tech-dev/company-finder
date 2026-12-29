@@ -3,7 +3,8 @@ import Papa from 'papaparse'
 import { expect, test } from 'vitest'
 import type { Company } from '../src/data/loadCompanies'
 import { searchCompanies } from '../src/search/searchCompanies'
-import { findLookAlikes } from '../src/search/findLookAlikes'
+import { findLookAlikes, findOldNameConflicts } from '../src/search/findLookAlikes'
+import { compareCompanies } from '../src/search/compare'
 import { parseCompanies } from '../src/data/loadCompanies'
 import { filterResults, readSearch, writeSearch } from '../src/search/filters'
 
@@ -71,4 +72,26 @@ test('keeps a search in the link', () => {
   const s = { query: 'blue & peak', state: 'Tamil Nadu', status: 'Strike Off' }
   expect(readSearch(writeSearch(s))).toEqual(s)
   expect(readSearch('?q=' + 'a'.repeat(200)).query.length).toBe(100)
+})
+
+
+const byName = (name: string) => companies.find((c) => c.name === name)!
+
+test('warns when an old name is now used by another company', () => {
+  const c = byName('Manthan Logistics Private Limited')
+  const { nowUsedBy } = findOldNameConflicts(c, companies)
+  expect(nowUsedBy.length).toBeGreaterThan(0)
+  expect(nowUsedBy.every((o) => o.name.startsWith('Harbourly Electricals'))).toBe(true)
+})
+
+test('does not invent a conflict', () => {
+  const list = parseCompanies(`${header}\n${row}\nN2,B Limited,,Goa,2001-01-01,Active,5`)
+  expect(findLookAlikes(list[0], list)).toEqual([])
+  expect(findOldNameConflicts(list[0], list)).toEqual({ nowUsedBy: [], formerlyUsedBy: [] })
+})
+
+test('counts which compared fields differ', () => {
+  const list = parseCompanies(`${header}\n${row}\nN2,A Limited,,Goa,2000-01-01,Active,100`)
+  const differing = compareCompanies(list).filter((r) => r.differs).map((r) => r.label)
+  expect(differing).toEqual(['Company number', 'State'])
 })

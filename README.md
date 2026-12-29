@@ -2,7 +2,7 @@
 
 Helps CAs, lawyers and business owners find the right company among 600 made-up companies, without picking a look-alike by mistake.
 
-- Live site: PASTE_YOUR_LINK
+- Live site: https://company-finder-fawn.vercel.app/
 - Code: https://github.com/revathi-tech-dev/company-finder
 
 ## Built with
@@ -18,6 +18,10 @@ React, TypeScript, Vite, Papa Parse, plain CSS and Vitest.
 ## Avoiding the wrong company
 Cards warn about identical names, and about names that differ only by "Private", "Limited" or "India", with differences highlighted.
 Compare a card with all its look-alikes, or select any two companies to see them side by side.
+
+Cards also warn when an old name clashes with another company's current name.
+Comparisons count matching and differing fields and can show differences only.
+An "About this data" panel is calculated from the CSV.
 
 ## Screenshots
 ![Search results](docs/desktop.png)
@@ -38,7 +42,7 @@ Compare a card with all its look-alikes, or select any two companies to see them
     tests/                 automated tests
 
 ## Tests
-16 of 16 automated tests, the build and lint passed on 29 December 2026.
+19 of 19 automated tests, the build and lint passed on 29 December 2026.
 The tests cover search, filters, links and data checks, not the screen itself.
 
 ## What the AI got wrong
