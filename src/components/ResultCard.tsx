@@ -39,6 +39,29 @@ export default function ResultCard({ company: c, reason, companies }: Props) {
           ⚠ Similar name, check carefully: {[...new Set(similar.map((o) => o.name))].join(', ')}
         </div>
       )}
+      {lookAlikes.length > 0 && (
+        <details>
+          <summary>Compare with look-alikes</summary>
+          <div className="table">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Number</th><th>State</th><th>Status</th><th>Incorporated</th></tr>
+              </thead>
+              <tbody>
+                {[c, ...lookAlikes].map((o) => (
+                  <tr key={o.company_number}>
+                    <td>{o.name}{o === c && ' (this card)'}</td>
+                    <td>{o.company_number}</td>
+                    <td>{o.state}</td>
+                    <td>{o.status}</td>
+                    <td>{o.incorporated}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </li>
   )
 }
