@@ -41,6 +41,17 @@ function isClose(query: string, name: string) {
   })
 }
 
+// "blue peak" should find "Bluepeak"
+function sameWithoutSpaces(query: string, name: string) {
+  const joined = query.replace(/ /g, '')
+  return joined.length >= 5 && name.replace(/ /g, '').includes(joined)
+}
+
+function hasAllWords(query: string, name: string) {
+  const words = name.split(' ')
+  return query.split(' ').every((q) => words.includes(q))
+}
+
 export function searchCompanies(companies: Company[], query: string): Result[] {
   const q = clean(query)
   const number = compact(query)
@@ -54,11 +65,15 @@ export function searchCompanies(companies: Company[], query: string): Result[] {
 
     let score = 0
     let reason = ''
-    if (id === number) [score, reason] = [7, 'Exact company number']
-    else if (name === q) [score, reason] = [6, 'Exact name']
-    else if (old === q) [score, reason] = [5, 'Matched old name']
-    else if (name.includes(q)) [score, reason] = [4, 'Part of name']
-    else if (old.includes(q)) [score, reason] = [3, 'Part of old name']
+    if (id === number) [score, reason] = [11, 'Exact company number']
+    else if (name === q) [score, reason] = [10, 'Exact name']
+    else if (old === q) [score, reason] = [9, 'Matched old name']
+    else if (name.includes(q)) [score, reason] = [8, 'Part of name']
+    else if (old.includes(q)) [score, reason] = [7, 'Part of old name']
+    else if (sameWithoutSpaces(q, name)) [score, reason] = [6, 'Name matches ignoring spaces']
+    else if (sameWithoutSpaces(q, old)) [score, reason] = [5, 'Old name matches ignoring spaces']
+    else if (hasAllWords(q, name)) [score, reason] = [4, 'All words found in name']
+    else if (hasAllWords(q, old)) [score, reason] = [3, 'All words found in old name']
     else if (isClose(q, name)) [score, reason] = [2, 'Close spelling']
     else if (old && isClose(q, old)) [score, reason] = [1, 'Close to old name']
 

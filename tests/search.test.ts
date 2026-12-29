@@ -28,3 +28,7 @@ test('finds a company by its old name', () => {
 test('returns nothing for nonsense', () => expect(search('zzzz').length).toBe(0))
 
 test('returns nothing for empty input', () => expect(search('   ').length).toBe(0))
+test('ignores an extra space', () => expect(search('blue peak foods').length).toBe(3))
+
+test('does not call a missing word a spelling mistake', () =>
+  expect(search('bluepeak foods limited')[0].reason).toBe('All words found in name'))
