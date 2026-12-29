@@ -1,75 +1,44 @@
-# React + TypeScript + Vite
+# Company Finder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Helps CAs, lawyers and business owners find the right company among 600 made-up companies.
 
-Currently, two official plugins are available:
+Live site: PASTE_YOUR_LINK
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it
+    npm install
+    npm run dev
+    npx vitest run
 
-## React Compiler
+## Features
+- Search by name, old name or full company number
+- Handles spelling mistakes, extra spaces and "Pvt Ltd"
+- Shows why each result matched
+- Warns about same and similar names, and highlights differences
+- State and status filters, with help when they hide every match
+- Shareable search link and "Show more"
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+## How it fits together
+```mermaid
+flowchart LR
+  CSV[companies.csv] --> Load[loadCompanies]
+  Load --> App
+  App --> Search[searchCompanies]
+  App --> Card[ResultCard]
+  Card --> LookAlikes[findLookAlikes]
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Decisions
+- No backend: 600 records can be searched in the browser.
+- Exact matches rank above partial matches and close spellings.
+- Similar names ignore "Private", "Limited" and "India".
+- Plain CSS to keep the setup small.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## What the AI got wrong
+- The loader did not check the file. A missing CSV showed "17 companies loaded". I added a column check.
+- A partial code edit broke the page. Replacing the whole file fixed it.
+- "blue peak foods" found nothing, and same-name warnings missed similar names. Both are fixed and tested.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+## Limitations
+- Partial company numbers are not supported.
+- Very short searches return many results.
+- Similar-name warnings appear on many of these records.
