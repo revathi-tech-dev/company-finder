@@ -15,18 +15,23 @@ export default function ResultCard({ company: c, reason, companies }: Props) {
 
   return (
     <li>
-      <strong>{c.name}</strong> ({reason})
-      <br />
-      {c.company_number} | {show('state')} | {show('status')} | {show('incorporated')}
-      {c.old_name && <div>Old name: {c.old_name}</div>}
+      <h2>{c.name}</h2>
+      <p>
+        <span className={c.status === 'Active' ? 'badge active' : 'badge'}>{show('status')}</span>
+      </p>
+      <p>Company number: <strong>{c.company_number}</strong></p>
+      <p>State: {show('state')}</p>
+      <p>Incorporated: {show('incorporated')}</p>
+      {c.old_name && <p>Old name: {c.old_name}</p>}
+      <p className="reason">Matched: {reason}</p>
       {sameName.length > 0 && (
-        <div>
+        <div className="warning">
           ⚠ Same name, check carefully: {sameName.length} other{' '}
           {sameName.length === 1 ? 'company has' : 'companies have'} this name. Confirm the company number.
         </div>
       )}
       {similar.length > 0 && (
-        <div>
+        <div className="warning">
           ⚠ Similar name, check carefully: {[...new Set(similar.map((o) => o.name))].join(', ')}
         </div>
       )}
