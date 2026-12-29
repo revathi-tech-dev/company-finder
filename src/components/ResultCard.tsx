@@ -23,6 +23,10 @@ export default function ResultCard({ company: c, reason, companies }: Props) {
       <p>State: {show('state')}</p>
       <p>Incorporated: {show('incorporated')}</p>
       {c.old_name && <p>Old name: {c.old_name}</p>}
+      <details>
+        <summary>View details</summary>
+        <p>Paid-up capital: ₹{Number(c.paid_up_capital_inr).toLocaleString('en-IN')}</p>
+      </details>
       <p className="reason">Matched: {reason}</p>
       {sameName.length > 0 && (
         <div className="warning">
