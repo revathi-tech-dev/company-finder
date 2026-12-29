@@ -2,19 +2,25 @@ import { useEffect, useState } from 'react'
 import { loadCompanies, type Company } from './data/loadCompanies'
 import { searchCompanies } from './search/searchCompanies'
 import ResultCard from './components/ResultCard'
+import CompareTable from './components/CompareTable'
+import { filterResults, readSearch, writeSearch } from './search/filters'
 
-const fromLink = new URLSearchParams(window.location.search)
+const fromLink = readSearch(window.location.search)
 
 const examples = ['Chandika Textiles', 'bluepaek foods', 'U15732RJ1988PTC160280']
+
+// Brings the comparison into view when the second company is picked
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
 
 export default function App() {
   const [companies, setCompanies] = useState<Company[]>([])
   const [message, setMessage] = useState('Loading companies...')
-  const [query, setQuery] = useState((fromLink.get('q') ?? '').slice(0, 100))
-  const [state, setState] = useState(fromLink.get('state') ?? '')
-  const [status, setStatus] = useState(fromLink.get('status') ?? '')
+  const [query, setQuery] = useState(fromLink.query)
+  const [state, setState] = useState(fromLink.state)
+  const [status, setStatus] = useState(fromLink.status)
   const [limit, setLimit] = useState(20)
   const [copied, setCopied] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
 
   useEffect(() => {
     loadCompanies()
@@ -30,20 +36,16 @@ export default function App() {
 
   // Keep the page link in step with the search, so it can be shared
   useEffect(() => {
-    const params = new URLSearchParams()
-    if (query) params.set('q', query)
-    if (state) params.set('state', state)
-    if (status) params.set('status', status)
-    window.history.replaceState(null, '', params.size ? `?${params}` : window.location.pathname)
+    const link = writeSearch({ query, state, status })
+    window.history.replaceState(null, '', link || window.location.pathname)
   }, [query, state, status])
 
   const states = [...new Set(companies.map((c) => c.state))].sort()
   const statuses = [...new Set(companies.map((c) => c.status))].sort()
 
   const all = searchCompanies(companies, query)
-  const results = all.filter(
-    ({ company: c }) => (!state || c.state === state) && (!status || c.status === status),
-  )
+  const results = filterResults(all, state, status)
+  const chosen = companies.filter((c) => picked.includes(c.company_number))
   const searched = query.trim() !== '' && companies.length > 0
 
   // A new search or filter starts again from the first 20 results
@@ -61,6 +63,10 @@ export default function App() {
     startAgain()
     setState('')
     setStatus('')
+  }
+
+  function pick(number: string) {
+    setPicked((p) => (p.includes(number) ? p.filter((n) => n !== number) : [...p, number]))
   }
 
   function copyLink() {
@@ -81,12 +87,12 @@ export default function App() {
         maxLength={100}
         onChange={(e) => search(e.target.value)}
       />
-      <div>
+      <div className="row">
         {query && <button onClick={() => search('')}>✕ Clear search</button>}
         {!query && <span>Try:</span>}
         {!query && examples.map((x) => <button key={x} onClick={() => search(x)}>{x}</button>)}
       </div>
-      <div>
+      <div className="row">
         <select aria-label="State" value={state} onChange={(e) => {
           startAgain()
           setState(e.target.value)
@@ -106,7 +112,21 @@ export default function App() {
         <span role="status">{copied}</span>
       </div>
 
-      {searched && <p>{results.length} matches</p>}
+      {chosen.length > 0 && (
+        <section className="compare" aria-label="Selected companies">
+          <p role="status">
+            {chosen.length === 2 ? 'Comparing two companies' : `${chosen[0].name} selected. Select one more.`}
+          </p>
+          {chosen.length === 2 && (
+            <div ref={reveal}>
+              <CompareTable companies={chosen} />
+            </div>
+          )}
+          <button onClick={() => setPicked([])}>Close comparison</button>
+        </section>
+      )}
+
+      {searched && <p role="status">{results.length} matches</p>}
 
       {searched && results.length === 0 && all.length > 0 && (
         <p>
@@ -125,6 +145,8 @@ export default function App() {
             company={company}
             reason={reason}
             companies={companies}
+            picked={picked}
+            onPick={pick}
           />
         ))}
       </ul>

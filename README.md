@@ -1,42 +1,51 @@
 # Company Finder
 
-Helps CAs, lawyers and business owners find the right company among 600 made-up companies.
+Helps CAs, lawyers and business owners find the right company among 600 made-up companies, without picking a look-alike by mistake.
 
-Live site: PASTE_YOUR_LINK
+- Live site: PASTE_YOUR_LINK
+- Code: https://github.com/revathi-tech-dev/company-finder
+
+## Built with
+React, TypeScript, Vite, Papa Parse, plain CSS and Vitest.
+
+## Features
+- Search by current name, old name or full company number
+- Handles spelling mistakes, extra spaces, punctuation and "Pvt Ltd"
+- Says why each result matched
+- State and status filters, with help when they hide every match
+- Company details, shareable search link and "Show more"
+
+## Avoiding the wrong company
+Cards warn about identical names, and about names that differ only by "Private", "Limited" or "India", with differences highlighted.
+Compare a card with all its look-alikes, or select any two companies to see them side by side.
+
+## Screenshots
+![Search results](docs/desktop.png)
+![Comparison on a phone-sized screen](docs/compare-mobile.png)
 
 ## Run it
     npm install
     npm run dev
-    npx vitest run
+    npm test
+    npm run build
+    npm run lint
 
-## Features
-- Search by name, old name or full company number
-- Handles spelling mistakes, extra spaces and "Pvt Ltd"
-- Shows why each result matched
-- Warns about same and similar names, and highlights differences
-- State and status filters, with help when they hide every match
-- Shareable search link and "Show more"
+## Structure
+    public/companies.csv   company data
+    src/data/              loading and validating the CSV
+    src/search/            search, filters, links, look-alikes
+    src/components/        result card and comparison table
+    tests/                 automated tests
 
-## How it fits together
-```mermaid
-flowchart LR
-  CSV[companies.csv] --> Load[loadCompanies]
-  Load --> App
-  App --> Search[searchCompanies]
-  App --> Card[ResultCard]
-  Card --> LookAlikes[findLookAlikes]
-```
-
-## Decisions
-- No backend: 600 records can be searched in the browser.
-- Exact matches rank above partial matches and close spellings.
-- Similar names ignore "Private", "Limited" and "India".
-- Plain CSS to keep the setup small.
+## Tests
+16 of 16 automated tests, the build and lint passed on 29 December 2026.
+The tests cover search, filters, links and data checks, not the screen itself.
 
 ## What the AI got wrong
-- The loader did not check the file. A missing CSV showed "17 companies loaded". I added a column check.
+- The loader did not check the file. A missing CSV showed "17 companies loaded".
 - A partial code edit broke the page. Replacing the whole file fixed it.
-- "blue peak foods" found nothing, and same-name warnings missed similar names. Both are fixed and tested.
+- "blue peak foods" found nothing, and similar names had no warning.
+- The first comparison table was cut off on narrow screens.
 
 ## Limitations
 - Partial company numbers are not supported.
