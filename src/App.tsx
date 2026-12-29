@@ -18,6 +18,9 @@ export default function App() {
     loadCompanies()
       .then((data) => {
         setCompanies(data)
+        // Ignore a state or status in a shared link that does not exist
+        setState((s) => (data.some((c) => c.state === s) ? s : ''))
+        setStatus((s) => (data.some((c) => c.status === s) ? s : ''))
         setMessage(`${data.length} companies loaded`)
       })
       .catch(() => setMessage('Could not load companies. Please refresh.'))
@@ -30,8 +33,6 @@ export default function App() {
     if (state) params.set('state', state)
     if (status) params.set('status', status)
     window.history.replaceState(null, '', params.size ? `?${params}` : window.location.pathname)
-    setLimit(20)
-    setCopied('')
   }, [query, state, status])
 
   const states = [...new Set(companies.map((c) => c.state))].sort()
@@ -43,7 +44,14 @@ export default function App() {
   )
   const searched = query.trim() !== '' && companies.length > 0
 
+  // A new search or filter starts again from the first 20 results
+  function startAgain() {
+    setLimit(20)
+    setCopied('')
+  }
+
   function clearFilters() {
+    startAgain()
     setState('')
     setStatus('')
   }
@@ -64,14 +72,23 @@ export default function App() {
         placeholder="Name, old name or company number"
         value={query}
         maxLength={100}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          startAgain()
+          setQuery(e.target.value)
+        }}
       />
       <div>
-        <select aria-label="State" value={state} onChange={(e) => setState(e.target.value)}>
+        <select aria-label="State" value={state} onChange={(e) => {
+          startAgain()
+          setState(e.target.value)
+        }}>
           <option value="">All states</option>
           {states.map((s) => <option key={s}>{s}</option>)}
         </select>
-        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Status" value={status} onChange={(e) => {
+          startAgain()
+          setStatus(e.target.value)
+        }}>
           <option value="">All statuses</option>
           {statuses.map((s) => <option key={s}>{s}</option>)}
         </select>
