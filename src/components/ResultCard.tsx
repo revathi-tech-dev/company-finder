@@ -1,17 +1,16 @@
 import type { Company } from '../data/loadCompanies'
+import { findLookAlikes } from '../search/findLookAlikes'
 
 type Props = { company: Company; reason: string; companies: Company[] }
 
 export default function ResultCard({ company: c, reason, companies }: Props) {
-  const twins = companies.filter(
-    (other) =>
-      other.company_number !== c.company_number &&
-      other.name.toLowerCase() === c.name.toLowerCase(),
-  )
+  const lookAlikes = findLookAlikes(c, companies)
+  const sameName = lookAlikes.filter((o) => o.name.toLowerCase() === c.name.toLowerCase())
+  const similar = lookAlikes.filter((o) => !sameName.includes(o))
 
-  // Highlight a value if any company with the same name has a different one
+  // Highlight a value if any look-alike company has a different one
   function show(field: 'state' | 'status' | 'incorporated') {
-    return twins.some((t) => t[field] !== c[field]) ? <mark>{c[field]}</mark> : c[field]
+    return lookAlikes.some((o) => o[field] !== c[field]) ? <mark>{c[field]}</mark> : c[field]
   }
 
   return (
@@ -20,10 +19,15 @@ export default function ResultCard({ company: c, reason, companies }: Props) {
       <br />
       {c.company_number} | {show('state')} | {show('status')} | {show('incorporated')}
       {c.old_name && <div>Old name: {c.old_name}</div>}
-      {twins.length > 0 && (
+      {sameName.length > 0 && (
         <div>
-          ⚠ Same name, check carefully: {twins.length} other{' '}
-          {twins.length === 1 ? 'company has' : 'companies have'} this name. Confirm the company number.
+          ⚠ Same name, check carefully: {sameName.length} other{' '}
+          {sameName.length === 1 ? 'company has' : 'companies have'} this name. Confirm the company number.
+        </div>
+      )}
+      {similar.length > 0 && (
+        <div>
+          ⚠ Similar name, check carefully: {[...new Set(similar.map((o) => o.name))].join(', ')}
         </div>
       )}
     </li>

@@ -3,6 +3,7 @@ import Papa from 'papaparse'
 import { expect, test } from 'vitest'
 import type { Company } from '../src/data/loadCompanies'
 import { searchCompanies } from '../src/search/searchCompanies'
+import { findLookAlikes } from '../src/search/findLookAlikes'
 
 const csv = readFileSync('public/companies.csv', 'utf8')
 const companies = Papa.parse<Company>(csv, { header: true, skipEmptyLines: true }).data
@@ -32,3 +33,8 @@ test('ignores an extra space', () => expect(search('blue peak foods').length).to
 
 test('does not call a missing word a spelling mistake', () =>
   expect(search('bluepeak foods limited')[0].reason).toBe('All words found in name'))
+test('warns about look-alike names', () => {
+  const company = companies.find((c) => c.name === 'Chandika Textiles Private Limited')!
+  const names = findLookAlikes(company, companies).map((c) => c.name)
+  expect(names).toContain('Chandika Textiles India Private Limited')
+})
