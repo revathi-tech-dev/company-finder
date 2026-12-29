@@ -5,6 +5,8 @@ import ResultCard from './components/ResultCard'
 
 const fromLink = new URLSearchParams(window.location.search)
 
+const examples = ['Chandika Textiles', 'bluepaek foods', 'U15732RJ1988PTC160280']
+
 export default function App() {
   const [companies, setCompanies] = useState<Company[]>([])
   const [message, setMessage] = useState('Loading companies...')
@@ -50,6 +52,11 @@ export default function App() {
     setCopied('')
   }
 
+  function search(text: string) {
+    startAgain()
+    setQuery(text)
+  }
+
   function clearFilters() {
     startAgain()
     setState('')
@@ -72,11 +79,13 @@ export default function App() {
         placeholder="Name, old name or company number"
         value={query}
         maxLength={100}
-        onChange={(e) => {
-          startAgain()
-          setQuery(e.target.value)
-        }}
+        onChange={(e) => search(e.target.value)}
       />
+      <div>
+        {query && <button onClick={() => search('')}>✕ Clear search</button>}
+        {!query && <span>Try:</span>}
+        {!query && examples.map((x) => <button key={x} onClick={() => search(x)}>{x}</button>)}
+      </div>
       <div>
         <select aria-label="State" value={state} onChange={(e) => {
           startAgain()
