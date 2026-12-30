@@ -61,3 +61,20 @@ dialog::backdrop { background: rgb(23 26 43 / .5); }
 }
 th, td { min-width: 130px; } tbody th { min-width: 96px; }
 @media (max-width: 959px) { .bar button.quiet ~ button.quiet { display: none; } }
+@media (max-width: 599px) {
+  .wrap { padding: 0 12px; }
+  .intro { margin: 10px 0 8px; gap: 0; align-items: start; flex-direction: column; }
+  .intro h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .intro p { margin: 0; }
+  .intro span { font-size: .8rem; color: #5b6075; }
+  .panel, .card, .empty { padding: 12px; }
+  .panel .row { margin-top: 8px; }
+  .panel select { flex: 1 1 calc(50% - 4px); min-width: 0; padding: 8px; }
+  .panel .row button.quiet { flex: 1; padding: 8px; }
+  .examples { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .examples > * { flex: none; }
+  .warning { font-size: .82rem; padding: 6px 10px; }
+  .meta { gap: 2px 12px; }
+  .foot .reason { width: 100%; }
+  .foot button { flex: 1; }
+}

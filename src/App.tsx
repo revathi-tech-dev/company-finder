@@ -140,11 +140,15 @@ export default function App() {
             {(state || status) && <button className="quiet" onClick={clearFilters}>↻ Reset filters</button>}
             {query && <button className="quiet" onClick={() => search('')}>✕ Clear search</button>}
             {searched && <CopyButton key={window.location.search} text={window.location.href} label="Share this search" />}
+          </div>
+          {!query && (
+            <div className="row examples">
             <span className="try">Try searching:</span>
             {examples.map(([kind, text]) => (
               <button className="chip" key={text} title={kind} onClick={() => search(text)}>{text}</button>
             ))}
-          </div>
+            </div>
+          )}
         </section>
 
         <div className="layout">

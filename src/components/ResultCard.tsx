@@ -31,7 +31,7 @@ export default function ResultCard({ company: c, reason, query, companies, picke
   const { nowUsedBy, formerlyUsedBy } = findOldNameConflicts(c, companies)
   const related = [...new Set([...alike, ...nowUsedBy, ...formerlyUsedBy])]
   const warning = alike.some((o) => o.name.toLowerCase() === c.name.toLowerCase())
-    ? 'Multiple companies share this name'
+    ? 'Other companies share this exact name'
     : alike.length
       ? 'Other companies have a very similar name'
       : related.length
@@ -57,7 +57,9 @@ export default function ResultCard({ company: c, reason, query, companies, picke
         <span>Paid-up: <b>₹{Number(c.paid_up_capital_inr).toLocaleString('en-IN')}</b></span>
       </p>
       {warning && (
-        <p className="warning">⚠️ {warning}, for example {other.name} ({other.state}). Compare CIN and State.</p>
+        <p className="warning">
+          ⚠️ {warning}. Check CIN and State. See {other.name} ({other.state}).
+        </p>
       )}
       <div className="foot">
         <span className="reason">✓ Matched: {reason}</span>
