@@ -78,3 +78,15 @@ th, td { min-width: 130px; } tbody th { min-width: 96px; }
   .foot .reason { width: 100%; }
   .foot button { flex: 1; }
 }
+.swipe { display: none; }
+@media (max-width: 599px) {
+  .swipe { display: block; font-size: .8rem; color: #5b6075; }
+  .table table { font-size: .76rem; }
+  .table th, .table td { min-width: 112px; padding: 6px 4px; }
+  .table th:first-child { position: sticky; left: 0; background: #f7f6fc; min-width: 70px; width: 70px; }
+  .table td mark { padding: 0; }
+  .table + *, .table ~ label { font-size: .85rem; }
+  label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: .85rem; }
+  .foot button { font-size: .88rem; padding: 6px; white-space: nowrap; }
+}
+@media (max-width: 599px) { .table th, .table td { min-width: 102px; } .table th:first-child { min-width: 92px; width: 92px; overflow-wrap: normal; } }

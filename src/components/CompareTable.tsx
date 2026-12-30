@@ -20,6 +20,7 @@ export default function CompareTable({ companies }: { companies: Company[] }) {
         <input type="checkbox" checked={onlyDifferences} onChange={(e) => setOnlyDifferences(e.target.checked)} />{' '}
         Show differences only ({different})
       </label>
+      {companies.length > 2 && <p className="swipe">Swipe sideways to see all {companies.length} companies.</p>}
       <div className="table" tabIndex={0} role="region" aria-label="Company comparison">
         <table>
           <thead>
