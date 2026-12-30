@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadCompanies, type Company } from './data/loadCompanies'
 import { searchCompanies } from './search/searchCompanies'
 import ResultCard from './components/ResultCard'
 import DataOverview from './components/DataOverview'
+import CopyButton from './components/CopyButton'
+import { comparisonSummary } from './search/compare'
 import CompareTable from './components/CompareTable'
 import { filterResults, readSearch, writeSearch } from './search/filters'
 
 const fromLink = readSearch(window.location.search)
 
-const examples = ['Chandika Textiles', 'bluepaek foods', 'U15732RJ1988PTC160280']
-
-// Brings the comparison into view when the second company is picked
-const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+const examples = [
+  ['Exact name', 'Chandika Textiles'],
+  ['Old name', 'Everline Foods Pvt Ltd'],
+  ['Company number', 'U15732RJ1988PTC160280'],
+  ['With typos', 'Chandka Textles'],
+]
 
 export default function App() {
   const [companies, setCompanies] = useState<Company[]>([])
@@ -20,8 +24,27 @@ export default function App() {
   const [state, setState] = useState(fromLink.state)
   const [status, setStatus] = useState(fromLink.status)
   const [limit, setLimit] = useState(20)
-  const [copied, setCopied] = useState('')
   const [picked, setPicked] = useState<string[]>([])
+  const input = useRef<HTMLInputElement>(null)
+  const drawer = useRef<HTMLDialogElement>(null)
+
+  // "/" jumps to the search box, Esc clears it
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (drawer.current?.open) return
+      if (e.key === '/' && document.activeElement !== input.current) {
+        e.preventDefault()
+        input.current?.focus()
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setQuery('')
+        setLimit(20)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     loadCompanies()
@@ -46,13 +69,13 @@ export default function App() {
 
   const all = searchCompanies(companies, query)
   const results = filterResults(all, state, status)
-  const chosen = companies.filter((c) => picked.includes(c.company_number))
+  const chosen = picked.flatMap((n) => companies.filter((c) => c.company_number === n))
+  const closest = results.length > 0 && all.every((r) => r.score <= 2 && r.reason.startsWith('Close'))
   const searched = query.trim() !== '' && companies.length > 0
 
   // A new search or filter starts again from the first 20 results
   function startAgain() {
     setLimit(20)
-    setCopied('')
   }
 
   function search(text: string) {
@@ -70,94 +93,119 @@ export default function App() {
     setPicked((p) => (p.includes(number) ? p.filter((n) => n !== number) : [...p, number]))
   }
 
-  function copyLink() {
-    navigator.clipboard
-      .writeText(window.location.href)
-      .then(() => setCopied('Link copied'))
-      .catch(() => setCopied('Copy the link from the address bar'))
-  }
+  const select = (label: string, value: string, set: (v: string) => void, options: string[]) => (
+    <select aria-label={label} value={value} onChange={(e) => {
+      startAgain()
+      set(e.target.value)
+    }}>
+      <option value="">{label}: all</option>
+      {options.map((o) => <option key={o}>{o}</option>)}
+    </select>
+  )
+
+  const comparison = chosen.length === 2
+    ? <CompareTable companies={chosen} />
+    : <p>Select {2 - chosen.length} more to compare.</p>
 
   return (
-    <main>
-      <h1>Company Finder</h1>
-      <p className="intro">
-        <strong>Find the right company, not just a similar name.</strong> Search, check the warnings,
-        then confirm the company number.
-      </p>
-      <p role="status">{message}</p>
-      <input
-        aria-label="Search companies"
-        placeholder="Name, old name or company number"
-        value={query}
-        maxLength={100}
-        onChange={(e) => search(e.target.value)}
-      />
-      <div className="row">
-        {query && <button onClick={() => search('')}>✕ Clear search</button>}
-        {!query && <span>Try:</span>}
-        {!query && examples.map((x) => <button key={x} onClick={() => search(x)}>{x}</button>)}
-      </div>
-      <div className="row">
-        <select aria-label="State" value={state} onChange={(e) => {
-          startAgain()
-          setState(e.target.value)
-        }}>
-          <option value="">All states</option>
-          {states.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select aria-label="Status" value={status} onChange={(e) => {
-          startAgain()
-          setStatus(e.target.value)
-        }}>
-          <option value="">All statuses</option>
-          {statuses.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        {(state || status) && <button onClick={clearFilters}>Clear filters</button>}
-        {searched && <button onClick={copyLink}>Share this search</button>}
-        <span role="status">{copied}</span>
-      </div>
+    <>
+      <header className="top">
+        <div className="wrap">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3">
+            <path d="M5 28V5h15v8M9 10h6M9 16h4" />
+            <circle cx="21" cy="20" r="6" />
+            <path d="m26 25 4 4" />
+          </svg>
+          <strong>COMPANY FINDER</strong>
+          <a href={import.meta.env.BASE_URL + 'companies.csv'} download>Download CSV</a>
+        </div>
+      </header>
 
-      {companies.length > 0 && <DataOverview companies={companies} />}
+      <main className="wrap">
+        <div className="intro">
+          <div>
+            <h1>Company Finder</h1>
+            <p>Find the right company, not just a similar name</p>
+          </div>
+          <span role="status">{message}</span>
+        </div>
+
+        <section className="panel" aria-label="Search and filters">
+          <input ref={input} type="search" aria-label="Search companies" aria-keyshortcuts="/"
+            placeholder="Name, old name or company number (press /)" value={query} maxLength={100}
+            onChange={(e) => search(e.target.value)} />
+          <div className="row">
+            {select('State', state, setState, states)}
+            {select('Status', status, setStatus, statuses)}
+            {(state || status) && <button className="quiet" onClick={clearFilters}>↻ Reset filters</button>}
+            {query && <button className="quiet" onClick={() => search('')}>✕ Clear search</button>}
+            {searched && <CopyButton key={window.location.search} text={window.location.href} label="Share this search" />}
+            <span className="try">Try searching:</span>
+            {examples.map(([kind, text]) => (
+              <button className="chip" key={text} title={kind} onClick={() => search(text)}>{text}</button>
+            ))}
+          </div>
+        </section>
+
+        <div className="layout">
+          <section>
+            {!searched && companies.length > 0 && (
+              <div className="empty">
+                <h2>Start with a search</h2>
+                <p>Search above, or try one of the examples.</p>
+                <DataOverview companies={companies} />
+              </div>
+            )}
+            {searched && (
+              <h2 className="heading" role="status">
+                {results.length} {results.length === 1 ? 'match' : 'matches'} for “{query.trim()}”
+              </h2>
+            )}
+            {searched && closest && <p className="banner">Showing closest matches for “{query.trim()}”.</p>}
+            {searched && results.length === 0 && all.length > 0 && (
+              <div className="empty">
+                <p>
+                  No matches in {[state, status].filter(Boolean).join(' and ')}, but {all.length}{' '}
+                  {all.length === 1 ? 'match exists' : 'matches exist'} without filters.
+                </p>
+                <button onClick={clearFilters}>Reset filters to view</button>
+              </div>
+            )}
+            {searched && all.length === 0 && (
+              <p className="empty">No company found. Check the spelling, try fewer words or use the company number.</p>
+            )}
+            <ul>
+              {results.slice(0, limit).map(({ company, reason }) => (
+                <ResultCard key={company.company_number} company={company} reason={reason}
+                  query={query} companies={companies} picked={picked} onPick={pick} />
+              ))}
+            </ul>
+            {results.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more</button>}
+          </section>
+
+          <aside aria-label="Comparison">
+            <h2>Comparison desk</h2>
+            {comparison}
+            {chosen.length > 0 && <button className="quiet" onClick={() => setPicked([])}>Clear selection</button>}
+          </aside>
+        </div>
+      </main>
 
       {chosen.length > 0 && (
-        <section className="compare" aria-label="Selected companies">
-          <p role="status">
-            {chosen.length === 2 ? 'Comparing two companies' : `${chosen[0].name} selected. Select one more.`}
+        <div className="bar" role="region" aria-label="Selected companies">
+          <p>
+            <strong>{chosen.length} selected:</strong>{' '}
+            {chosen.map((c) => `${c.name} (${c.state})`).join(' + ')}
           </p>
-          {chosen.length === 2 && (
-            <div ref={reveal}>
-              <CompareTable companies={chosen} />
-            </div>
-          )}
-          <button onClick={() => setPicked([])}>Close comparison</button>
-        </section>
+          <button className="quiet" onClick={() => setPicked([])}>Clear</button>
+          {chosen.length === 2 && <CopyButton key={picked.join()} text={comparisonSummary(chosen)} label="Copy summary" />}
+          <button className="phone" onClick={() => drawer.current?.showModal()}>Compare ({chosen.length} selected)</button>
+        </div>
       )}
-
-      {searched && <p role="status">{results.length} matches</p>}
-
-      {searched && results.length === 0 && all.length > 0 && (
-        <p>
-          {all.length} matches are hidden by your filters.{' '}
-          <button onClick={clearFilters}>Show them</button>
-        </p>
-      )}
-      {searched && all.length === 0 && (
-        <p>No company found. Check the spelling, try fewer words or use the company number.</p>
-      )}
-
-      <ul>
-        {results.slice(0, limit).map(({ company, reason }) => (
-          <ResultCard
-            key={company.company_number}
-            company={company}
-            reason={reason}
-            companies={companies}
-            picked={picked}
-            onPick={pick}
-          />
-        ))}
-      </ul>
-      {results.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more</button>}
-    </main>
+      <dialog ref={drawer} aria-label="Comparison">
+        <button className="quiet" onClick={() => drawer.current?.close()}>Close</button>
+        {comparison}
+      </dialog>
+    </>
   )
 }

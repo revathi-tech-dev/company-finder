@@ -1,71 +1,76 @@
+import { useState } from 'react'
 import type { Company } from '../data/loadCompanies'
 import { findLookAlikes, findOldNameConflicts } from '../search/findLookAlikes'
+import { isCloseWord } from '../search/searchCompanies'
 import CompareTable from './CompareTable'
+import CopyButton from './CopyButton'
 
 type Props = {
   company: Company
   reason: string
+  query: string
   companies: Company[]
   picked: string[]
   onPick: (number: string) => void
 }
 
-export default function ResultCard({ company: c, reason, companies, picked, onPick }: Props) {
+// Marks the words of a name that match what was typed
+function highlight(text: string, query: string) {
+  const typed = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  return text.split(' ').map((word, i) => {
+    const w = word.toLowerCase()
+    const hit = typed.some((t) => (t.length > 2 && w.includes(t)) || isCloseWord(t, w))
+    return <span key={i}>{hit ? <mark>{word}</mark> : word} </span>
+  })
+}
+
+export default function ResultCard({ company: c, reason, query, companies, picked, onPick }: Props) {
+  const [open, setOpen] = useState(false)
   const selected = picked.includes(c.company_number)
-  const lookAlikes = findLookAlikes(c, companies)
-  const sameName = lookAlikes.filter((o) => o.name.toLowerCase() === c.name.toLowerCase())
-  const similar = lookAlikes.filter((o) => !sameName.includes(o))
-
+  const alike = findLookAlikes(c, companies)
   const { nowUsedBy, formerlyUsedBy } = findOldNameConflicts(c, companies)
-  const related = [...new Set([...lookAlikes, ...nowUsedBy, ...formerlyUsedBy])]
-  const label = sameName.length
-    ? 'Identical name found'
-    : similar.length
-      ? 'Similar name found'
+  const related = [...new Set([...alike, ...nowUsedBy, ...formerlyUsedBy])]
+  const warning = alike.some((o) => o.name.toLowerCase() === c.name.toLowerCase())
+    ? 'Multiple companies share this name'
+    : alike.length
+      ? 'Other companies have a very similar name'
       : related.length
-        ? 'Old-name conflict'
-        : 'No name conflict found'
-  const names = (list: Company[]) => [...new Set(list.map((o) => o.name))].join(', ')
-
-  // Highlight a value if any look-alike company has a different one
-  function show(field: 'state' | 'status' | 'incorporated') {
-    return lookAlikes.some((o) => o[field] !== c[field]) ? <mark>{c[field]}</mark> : c[field]
-  }
+        ? 'This name overlaps with another company’s old name'
+        : ''
+  const other = alike.find((o) => o.name.toLowerCase() === c.name.toLowerCase()) ?? related[0]
+  const tag = nowUsedBy.length + formerlyUsedBy.length && !alike.length
+    ? 'Old name overlap'
+    : related.length === 1 ? '1 look-alike' : `${related.length} look-alikes`
 
   return (
-    <li>
-      <h2>{c.name}</h2>
-      <p>
-        <span className={c.status === 'Active' ? 'badge active' : 'badge'}>{show('status')}</span>
+    <li className={selected ? 'card selected' : 'card'}>
+      <div className="title">
+        <h3>{highlight(c.name, query)}</h3>
+        {related.length > 0 && <span className="tag">⚠️ {tag}</span>}
+      </div>
+      {c.old_name && <p className="former">Formerly: {highlight(c.old_name, query)}</p>}
+      <p className="meta">
+        <span>CIN: <code>{c.company_number}</code></span>
+        <span>State: <b>{c.state}</b></span>
+        <span>Inc: <b>{c.incorporated}</b></span>
+        <span className={`pill ${c.status.split(' ')[0].toLowerCase()}`}>{c.status}</span>
+        <span>Paid-up: <b>₹{Number(c.paid_up_capital_inr).toLocaleString('en-IN')}</b></span>
       </p>
-      <p>Company number: <strong>{c.company_number}</strong></p>
-      <p>State: {show('state')}</p>
-      <p>Incorporated: {show('incorporated')}</p>
-      {c.old_name && <p>Old name: {c.old_name}</p>}
-      <details>
-        <summary>View details</summary>
-        <p>Paid-up capital: ₹{Number(c.paid_up_capital_inr).toLocaleString('en-IN')}</p>
-      </details>
-      <button
-        aria-pressed={selected}
-        disabled={!selected && picked.length === 2}
-        onClick={() => onPick(c.company_number)}
-      >
-        {selected ? '✓ Selected to compare' : 'Select to compare'}
-      </button>
-      <p className="reason">Matched: {reason}</p>
-      <div className={related.length ? 'warning' : 'clear'}>
-        <strong>{related.length ? '⚠ ' : '✓ '}{label}</strong>
-        {sameName.length > 0 && <div>{sameName.length} other with this exact name.</div>}
-        {similar.length > 0 && <div>Similar: {names(similar)}</div>}
-        {nowUsedBy.length > 0 && <div>Its old name is now like: {names(nowUsedBy)}</div>}
-        {formerlyUsedBy.length > 0 && <div>Its name is like the old name of: {names(formerlyUsedBy)}</div>}
-        {related.length > 0 && <div>Check the company number, state and incorporation date.</div>}
+      {warning && (
+        <p className="warning">⚠️ {warning}, for example {other.name} ({other.state}). Compare CIN and State.</p>
+      )}
+      <div className="foot">
+        <span className="reason">✓ Matched: {reason}</span>
+        <CopyButton text={c.company_number} label="Copy CIN" />
+        <button className={selected ? '' : 'quiet'} aria-pressed={selected}
+          disabled={!selected && picked.length === 2} onClick={() => onPick(c.company_number)}>
+          {selected ? '✓ Selected to compare' : 'Select to compare'}
+        </button>
       </div>
       {related.length > 0 && (
-        <details>
-          <summary>Compare with related companies</summary>
-          <CompareTable companies={[c, ...related]} />
+        <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+          <summary>View related companies ({related.length})</summary>
+          {open && <CompareTable companies={[c, ...related]} />}
         </details>
       )}
     </li>

@@ -16,3 +16,10 @@ export function compareCompanies(companies: Company[]) {
     return { label, values, differs: new Set(values).size > 1 }
   })
 }
+
+export function comparisonSummary(companies: Company[]) {
+  const blocks = companies.map((_, i) =>
+    compareCompanies(companies).map((r) => `${r.label}: ${r.values[i]}`).join('\n'),
+  )
+  return `Company comparison\n\n${blocks.join('\n\n')}\n\nConfirm the company number before relying on this.`
+}

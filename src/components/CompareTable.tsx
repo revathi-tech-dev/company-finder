@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import CopyButton from './CopyButton'
 import type { Company } from '../data/loadCompanies'
-import { compareCompanies } from '../search/compare'
+import { compareCompanies, comparisonSummary } from '../search/compare'
 
 // Fields are rows and companies are columns, so two fit on a phone
 export default function CompareTable({ companies }: { companies: Company[] }) {
@@ -14,12 +15,19 @@ export default function CompareTable({ companies }: { companies: Company[] }) {
         <strong>{different} fields differ, {rows.length - different} match.</strong> Confirm the
         company number before choosing.
       </p>
+      <CopyButton text={comparisonSummary(companies)} label="Copy summary" />{' '}
       <label>
         <input type="checkbox" checked={onlyDifferences} onChange={(e) => setOnlyDifferences(e.target.checked)} />{' '}
-        Show differences only
+        Show differences only ({different})
       </label>
       <div className="table" tabIndex={0} role="region" aria-label="Company comparison">
         <table>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              {companies.map((c) => <th scope="col" key={c.company_number}>{c.name} ({c.state})</th>)}
+            </tr>
+          </thead>
           <tbody>
             {rows.filter((r) => r.differs || !onlyDifferences).map((r) => (
               <tr key={r.label}>

@@ -32,13 +32,15 @@ function mistakes(a: string, b: string) {
   return d[a.length][b.length]
 }
 
+export function isCloseWord(typed: string, word: string) {
+  const allowed = typed.length <= 3 ? 0 : typed.length <= 7 ? 1 : 2
+  return Math.abs(typed.length - word.length) <= allowed && mistakes(typed, word) <= allowed
+}
+
 // Every typed word must be close to some word in the name
 function isClose(query: string, name: string) {
   const words = name.split(' ')
-  return query.split(' ').every((q) => {
-    const allowed = q.length <= 3 ? 0 : q.length <= 7 ? 1 : 2
-    return words.some((w) => mistakes(q, w) <= allowed)
-  })
+  return query.split(' ').every((q) => words.some((w) => isCloseWord(q, w)))
 }
 
 // "blue peak" should find "Bluepeak"
@@ -76,6 +78,10 @@ export function searchCompanies(companies: Company[], query: string): Result[] {
     else if (hasAllWords(q, old)) [score, reason] = [3, 'All words found in old name']
     else if (isClose(q, name)) [score, reason] = [2, 'Close spelling']
     else if (old && isClose(q, old)) [score, reason] = [1, 'Close to old name']
+
+    // Part of a company number is a real match. A wrong number is never guessed
+    if (!score && number.length >= 6 && /\d/.test(number) && id.includes(number))
+      [score, reason] = [2.5, 'Part of company number']
 
     if (score) results.push({ company, reason, score })
   }

@@ -95,3 +95,12 @@ test('counts which compared fields differ', () => {
   const differing = compareCompanies(list).filter((r) => r.differs).map((r) => r.label)
   expect(differing).toEqual(['Company number', 'State'])
 })
+
+test('finds a company by its old name', () => {
+  const company = companies.find((c) => c.old_name)!
+  expect(search(company.old_name).map((r) => r.company.company_number)).toContain(company.company_number)
+})
+
+test('returns nothing for blank, symbol-only or very long input', () => {
+  for (const text of ['   ', '!!!', 'x'.repeat(1000)]) expect(search(text)).toHaveLength(0)
+})
