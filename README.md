@@ -57,7 +57,7 @@ The tests cover search, filters, links and data checks, not the screen itself.
 - Similar-name warnings appear on many of these records.
 
 ## Demo video
-[Watch the demo][Watch the demo](https://youtu.be/WiG3voVLeJ0)
+[Watch the demo](https://youtu.be/WiG3voVLeJ0)
 
 - Tester: Roshini (friend)
 - What she did: opened the live site and tried the company search.
