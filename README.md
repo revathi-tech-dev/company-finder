@@ -58,3 +58,10 @@ The tests cover search, filters, links and data checks, not the screen itself.
 
 ## Demo video
 [Watch the demo](https://drive.google.com/file/d/16RN1t-bPd4XE1iQZcR61GeHEMwOqAgfY/view?usp=sharing)
+## User testing
+
+- Tester: Roshini (friend)
+- What she did: opened the live site and tried the company search.
+- Her comment: "It's working fine."
+- Issues reported: none
+- Changes made: none
